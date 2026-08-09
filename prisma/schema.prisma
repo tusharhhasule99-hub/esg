@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Methodology {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  title       String
+  description String      @default("")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  taskBlocks  TaskBlock[]
+  runs        Run[]
+}
+
+model TaskBlock {
+  id             String      @id @default(cuid())
+  methodologyId  String
+  code           String
+  title          String
+  objective      String
+  methodologyRef String      @default("")
+  keywords       String      @default("")
+  instructions   String
+  outputFormat   String
+  indicatorLabel String
+  sortOrder      Int         @default(0)
+  methodology    Methodology @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
+  results        CitationResult[]
+
+  @@unique([methodologyId, code])
+}
+
+model Run {
+  id             String           @id @default(cuid())
+  methodologyId  String
+  companyName    String           @default("")
+  pdfFileName    String
+  status         String           @default("pending")
+  createdAt      DateTime         @default(now())
+  methodology    Methodology      @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
+  results        CitationResult[]
+}
+
+model CitationResult {
+  id             String    @id @default(cuid())
+  runId          String
+  taskBlockId    String
+  taskBlockCode  String
+  indicatorLabel String
+  rawOutput      String
+  citations      String    @default("[]")
+  run            Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  taskBlock      TaskBlock @relation(fields: [taskBlockId], references: [id], onDelete: Cascade)
+}
