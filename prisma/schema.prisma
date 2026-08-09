@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Methodology {
@@ -19,32 +20,32 @@ model Methodology {
 }
 
 model TaskBlock {
-  id             String      @id @default(cuid())
+  id             String           @id @default(cuid())
   methodologyId  String
   code           String
   title          String
   objective      String
-  methodologyRef String      @default("")
-  keywords       String      @default("")
+  methodologyRef String           @default("")
+  keywords       String           @default("")
   instructions   String
   outputFormat   String
   indicatorLabel String
-  sortOrder      Int         @default(0)
-  methodology    Methodology @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
+  sortOrder      Int              @default(0)
+  methodology    Methodology      @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
   results        CitationResult[]
 
   @@unique([methodologyId, code])
 }
 
 model Run {
-  id             String           @id @default(cuid())
-  methodologyId  String
-  companyName    String           @default("")
-  pdfFileName    String
-  status         String           @default("pending")
-  createdAt      DateTime         @default(now())
-  methodology    Methodology      @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
-  results        CitationResult[]
+  id            String           @id @default(cuid())
+  methodologyId String
+  companyName   String           @default("")
+  pdfFileName   String
+  status        String           @default("pending")
+  createdAt     DateTime         @default(now())
+  methodology   Methodology      @relation(fields: [methodologyId], references: [id], onDelete: Cascade)
+  results       CitationResult[]
 }
 
 model CitationResult {
