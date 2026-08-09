@@ -4,14 +4,30 @@
 
 function firstDefined(...values: Array<string | undefined>): string | undefined {
   for (const value of values) {
-    if (value && value.trim()) return value.trim();
+    const trimmed = value?.trim();
+    if (!trimmed) continue;
+    // Never use leftover SQLite URLs on Vercel
+    if (trimmed.startsWith("file:")) continue;
+    return trimmed;
   }
   return undefined;
 }
 
 /** Neon + Prisma: drop channel_binding, ensure ssl, mark pooler URLs for pgbouncer. */
 export function normalizeDatabaseUrl(raw: string): string {
+  if (raw.startsWith("file:")) {
+    throw new Error(
+      "SQLite file: URLs are not supported on Vercel. Use Neon postgres (esg_DATABASE_URL)."
+    );
+  }
+
   const url = new URL(raw);
+
+  if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+    throw new Error(
+      `Expected a postgresql:// database URL, got protocol "${url.protocol}".`
+    );
+  }
 
   url.searchParams.delete("channel_binding");
 
@@ -59,7 +75,6 @@ export function getDirectDatabaseUrl(): string {
     process.env.DATABASE_URL_UNPOOLED,
     process.env.POSTGRES_URL_NON_POOLING,
     process.env.DIRECT_URL,
-    // fall back to pooled only if nothing else exists
     process.env.esg_POSTGRES_PRISMA_URL,
     process.env.esg_DATABASE_URL,
     process.env.DATABASE_URL
@@ -71,7 +86,6 @@ export function getDirectDatabaseUrl(): string {
     );
   }
 
-  // Direct/unpooled should NOT use pgbouncer=true
   const normalized = new URL(normalizeDatabaseUrl(url));
   normalized.searchParams.delete("pgbouncer");
   return normalized.toString();
@@ -79,8 +93,17 @@ export function getDirectDatabaseUrl(): string {
 
 /** Ensure Prisma schema env() names exist before Client / migrate. */
 export function ensurePrismaEnv(): void {
-  process.env.DATABASE_URL = getDatabaseUrl();
-  process.env.DIRECT_URL = getDirectDatabaseUrl();
+  const databaseUrl = getDatabaseUrl();
+  const directUrl = getDirectDatabaseUrl();
+
+  process.env.DATABASE_URL = databaseUrl;
+  process.env.DIRECT_URL = directUrl;
+  // Mirror onto Vercel-prefixed names so either schema form works
+  process.env.esg_DATABASE_URL = process.env.esg_DATABASE_URL || databaseUrl;
+  process.env.esg_POSTGRES_PRISMA_URL =
+    process.env.esg_POSTGRES_PRISMA_URL || databaseUrl;
+  process.env.esg_DATABASE_URL_UNPOOLED =
+    process.env.esg_DATABASE_URL_UNPOOLED || directUrl;
 }
 
 export function getGeminiApiKey(): string {

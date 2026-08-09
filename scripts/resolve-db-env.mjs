@@ -1,6 +1,6 @@
 /**
- * Map Vercel Neon `esg_*` vars onto DATABASE_URL / DIRECT_URL for Prisma CLI.
- * Also loads local `.env` when present.
+ * Ensure esg_DATABASE_URL / esg_DATABASE_URL_UNPOOLED exist for Prisma CLI,
+ * mapping from unprefixed local names when needed. Loads `.env` if present.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,13 +33,19 @@ loadEnvFile();
 
 function firstDefined(...values) {
   for (const value of values) {
-    if (value && String(value).trim()) return String(value).trim();
+    const trimmed = value?.trim();
+    if (!trimmed || trimmed.startsWith("file:")) continue;
+    return trimmed;
   }
   return undefined;
 }
 
 function normalizeDatabaseUrl(raw, { pooled = false } = {}) {
   const url = new URL(raw);
+  if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+    console.error(`Expected postgresql URL, got ${url.protocol}`);
+    process.exit(1);
+  }
   url.searchParams.delete("channel_binding");
   if (!url.searchParams.get("sslmode")) {
     url.searchParams.set("sslmode", "require");
@@ -90,6 +96,13 @@ const directUrl = normalizeDatabaseUrl(directUrlRaw, { pooled: false });
 
 const q = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
 
+// Prisma schema now reads esg_* names; also export classic names for tooling.
 process.stdout.write(
-  `export DATABASE_URL=${q(databaseUrl)}; export DIRECT_URL=${q(directUrl)};`
+  [
+    `export esg_DATABASE_URL=${q(databaseUrl)}`,
+    `export esg_POSTGRES_PRISMA_URL=${q(databaseUrl)}`,
+    `export esg_DATABASE_URL_UNPOOLED=${q(directUrl)}`,
+    `export DATABASE_URL=${q(databaseUrl)}`,
+    `export DIRECT_URL=${q(directUrl)}`,
+  ].join("; ") + ";"
 );

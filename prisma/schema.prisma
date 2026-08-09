@@ -3,9 +3,10 @@ generator client {
 }
 
 datasource db {
+  // Use Vercel Neon integration names (esg_*). Local .env mirrors the same keys.
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  url       = env("esg_DATABASE_URL")
+  directUrl = env("esg_DATABASE_URL_UNPOOLED")
 }
 
 model Methodology {

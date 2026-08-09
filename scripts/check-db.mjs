@@ -24,7 +24,9 @@ function loadEnvFile() {
 
 function firstDefined(...values) {
   for (const value of values) {
-    if (value && String(value).trim()) return String(value).trim();
+    const trimmed = value?.trim();
+    if (!trimmed || trimmed.startsWith("file:")) continue;
+    return trimmed;
   }
   return undefined;
 }
@@ -54,9 +56,16 @@ if (!raw) {
 }
 
 const url = normalize(raw);
+process.env.esg_DATABASE_URL = url;
+process.env.esg_DATABASE_URL_UNPOOLED =
+  process.env.esg_DATABASE_URL_UNPOOLED ||
+  process.env.DIRECT_URL ||
+  url;
 process.env.DATABASE_URL = url;
 
-const prisma = new PrismaClient({ datasources: { db: { url } } });
+const prisma = new PrismaClient({
+  datasources: { db: { url } },
+});
 
 try {
   const rows = await prisma.methodology.findMany({
