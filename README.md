@@ -40,24 +40,25 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Vercel
 
-In the project **Settings → Environment Variables**, set at least:
+The app already reads Neon’s **`esg_*`** env vars (from the Vercel Neon integration), e.g.:
+
+- `esg_DATABASE_URL` / `esg_POSTGRES_PRISMA_URL` → DB (pooled)
+- `esg_DATABASE_URL_UNPOOLED` / `esg_POSTGRES_URL_NON_POOLING` → migrations
+
+Also add (unprefixed is fine):
 
 | Name | Value |
 | --- | --- |
-| `DATABASE_URL` | Neon pooled / `POSTGRES_PRISMA_URL` |
-| `DIRECT_URL` | Neon unpooled / `POSTGRES_URL_NON_POOLING` |
 | `GEMINI_API_KEY` | your Gemini key |
 | `GEMINI_MODEL` | `gemini-3.5-flash` |
 
-Build runs `prisma migrate deploy` automatically.
+Build maps `esg_*` → Prisma and runs `prisma migrate deploy`.
 
-To seed production (from your laptop, with prod URLs in `.env`):
+Seed was already run against Neon. To re-seed from your laptop:
 
 ```bash
-npx prisma db seed
+npm run db:seed
 ```
-
-Then redeploy if needed.
 
 ## Usage
 
