@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { z } from "zod";
+import { getGeminiApiKey, getGeminiModel } from "@/lib/env";
 import { CHUNK_CHAR_LIMIT, chunkText } from "./pdf";
 
 export const citationsSchema = z.object({
@@ -18,14 +19,9 @@ export type TaskBlockPromptInput = {
 };
 
 function getModel() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not set. Add it to your .env file.");
-  }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
+  const genAI = new GoogleGenerativeAI(getGeminiApiKey());
   return genAI.getGenerativeModel({
-    model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+    model: getGeminiModel(),
     generationConfig: {
       temperature: 0.1,
       responseMimeType: "application/json",

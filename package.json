@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma migrate deploy && next build",
+    "build": "eval $(node scripts/resolve-db-env.mjs) && prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
-    "db:studio": "prisma studio",
+    "db:migrate": "eval $(node scripts/resolve-db-env.mjs) && prisma migrate deploy",
+    "db:seed": "eval $(node scripts/resolve-db-env.mjs) && prisma db seed",
+    "db:studio": "eval $(node scripts/resolve-db-env.mjs) && prisma studio",
     "postinstall": "prisma generate"
   },
   "prisma": {
