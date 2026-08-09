@@ -6,14 +6,12 @@ function firstDefined(...values: Array<string | undefined>): string | undefined 
   for (const value of values) {
     const trimmed = value?.trim();
     if (!trimmed) continue;
-    // Never use leftover SQLite URLs on Vercel
     if (trimmed.startsWith("file:")) continue;
     return trimmed;
   }
   return undefined;
 }
 
-/** Neon + Prisma: drop channel_binding, ensure ssl, mark pooler URLs for pgbouncer. */
 export function normalizeDatabaseUrl(raw: string): string {
   if (raw.startsWith("file:")) {
     throw new Error(
@@ -91,19 +89,11 @@ export function getDirectDatabaseUrl(): string {
   return normalized.toString();
 }
 
-/** Ensure Prisma schema env() names exist before Client / migrate. */
 export function ensurePrismaEnv(): void {
   const databaseUrl = getDatabaseUrl();
   const directUrl = getDirectDatabaseUrl();
-
   process.env.DATABASE_URL = databaseUrl;
   process.env.DIRECT_URL = directUrl;
-  // Mirror onto Vercel-prefixed names so either schema form works
-  process.env.esg_DATABASE_URL = process.env.esg_DATABASE_URL || databaseUrl;
-  process.env.esg_POSTGRES_PRISMA_URL =
-    process.env.esg_POSTGRES_PRISMA_URL || databaseUrl;
-  process.env.esg_DATABASE_URL_UNPOOLED =
-    process.env.esg_DATABASE_URL_UNPOOLED || directUrl;
 }
 
 export function getGeminiApiKey(): string {

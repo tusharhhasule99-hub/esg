@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "eval $(node scripts/resolve-db-env.mjs) && prisma generate && prisma migrate deploy && next build",
+    "build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "eval $(node scripts/resolve-db-env.mjs) && prisma migrate deploy",
-    "db:seed": "eval $(node scripts/resolve-db-env.mjs) && prisma db seed",
-    "db:studio": "eval $(node scripts/resolve-db-env.mjs) && prisma studio",
+    "db:prepare": "node scripts/prepare-db-env.mjs",
+    "db:migrate": "node scripts/prepare-db-env.mjs && prisma migrate deploy",
+    "db:seed": "node scripts/prepare-db-env.mjs && prisma db seed",
+    "db:studio": "node scripts/prepare-db-env.mjs && prisma studio",
     "postinstall": "prisma generate"
   },
   "prisma": {
@@ -20,8 +21,10 @@
     "@prisma/client": "^5.22.0",
     "next": "^15.5.23",
     "pdf-parse": "^2.4.5",
+    "prisma": "^5.22.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "tsx": "^4.23.11",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -32,8 +35,6 @@
     "@types/react-dom": "^19.2.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.0",
-    "prisma": "^5.22.0",
-    "tsx": "^4.23.11",
     "typescript": "^6.0.3"
   }
 }
