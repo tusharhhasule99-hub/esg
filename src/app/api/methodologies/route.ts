@@ -3,22 +3,29 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const methodologies = await prisma.methodology.findMany({
-    orderBy: { code: "asc" },
-    include: {
-      _count: { select: { taskBlocks: true } },
-    },
-  });
+  try {
+    const methodologies = await prisma.methodology.findMany({
+      orderBy: { code: "asc" },
+      include: {
+        _count: { select: { taskBlocks: true } },
+      },
+    });
 
-  return NextResponse.json(
-    methodologies.map((m) => ({
-      id: m.id,
-      code: m.code,
-      title: m.title,
-      description: m.description,
-      taskBlockCount: m._count.taskBlocks,
-    }))
-  );
+    return NextResponse.json(
+      methodologies.map((m) => ({
+        id: m.id,
+        code: m.code,
+        title: m.title,
+        description: m.description,
+        taskBlockCount: m._count.taskBlocks,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/methodologies failed:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to load methodologies";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 const createSchema = z.object({

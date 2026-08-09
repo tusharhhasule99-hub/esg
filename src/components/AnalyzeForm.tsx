@@ -29,14 +29,22 @@ export default function AnalyzeForm() {
 
   useEffect(() => {
     fetch("/api/methodologies")
-      .then((res) => res.json())
-      .then((data: MethodologyListItem[]) => {
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load methodologies");
+        }
+        return data as MethodologyListItem[];
+      })
+      .then((data) => {
         setMethodologies(data);
         if (data.length > 0) {
           setMethodologyId(data[0].id);
         }
       })
-      .catch(() => setError("Failed to load methodologies"));
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Failed to load methodologies")
+      );
   }, []);
 
   useEffect(() => {
